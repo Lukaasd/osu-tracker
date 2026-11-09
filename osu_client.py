@@ -72,6 +72,48 @@ def save_raw_profile(profile):
     return output_path
 
 
+def get_user_best_scores(access_token, user_id, limit=20):
+    response = requests.get(
+        f"https://osu.ppy.sh/api/v2/users/{user_id}/scores/best",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+            "Accept": "application/json",
+        },
+        params={
+            "mode": "osu",
+            "limit": limit,
+            "legacy_only": 0,
+        },
+        timeout=30,
+    )
+
+    response.raise_for_status()
+
+    return response.json()
+
+
+def save_raw_scores(scores, user_id):
+    extracted_at = datetime.now(timezone.utc)
+    project_dir = Path(__file__).resolve().parent
+
+    output_dir = (
+        project_dir
+        / "data"
+        / "raw"
+        / "scores"
+        / extracted_at.strftime("%Y-%m-%d")
+    )
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    timestamp = extracted_at.strftime("%Y%m%dT%H%M%S%fZ")
+    output_path = output_dir / f"{user_id}_best_{timestamp}.json"
+
+    with output_path.open("x", encoding="utf-8") as file:
+        json.dump(scores, file, ensure_ascii=False, indent=2)
+
+    return output_path
+
+
 if __name__ == "__main__":
     try:
         user_id = os.getenv("OSU_USER_ID")
@@ -85,14 +127,28 @@ if __name__ == "__main__":
         print(f"Respuesta original guardada en: {output_path}")
         statistics = profile.get("statistics")
 
-        if not statistics:
-            raise ValueError("El perfil no tiene estadísticas de osu!standard.")
-
         print(f"Jugador: {profile['username']}")
         print(f"País: {profile['country_code']}")
         print(f"PP: {statistics['pp']}")
         print(f"Ranking global: {statistics['global_rank']}")
         print(f"Precisión: {statistics['hit_accuracy']:.2f}%")
+
+        scores = get_user_best_scores(token, user_id)
+        scores_path = save_raw_scores(scores, user_id)
+
+        print(f"\nMejores jugadas recibidas: {len(scores)}")
+        print(f"Mejores jugadas guardadas en: {scores_path}")
+        if not scores:
+            print("El jugador no tiene mejores jugadas disponibles en standard.")
+
+        for position, score in enumerate(scores[:5], start=1):
+            beatmapset = score.get("beatmapset") or {}
+            title = beatmapset.get("title", "Mapa sin título")
+            pp = score.get("pp")
+            pp_text = f"{pp:.2f} PP" if pp is not None else "PP no disponibles"
+
+            print(f"{position}. {title} | {pp_text}")
+
 
     except requests.HTTPError as error:
         print(f"La API respondió con un error HTTP: {error.response.status_code}")
