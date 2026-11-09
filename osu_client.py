@@ -7,6 +7,9 @@ from dotenv import load_dotenv
 import json
 from datetime import datetime, timezone
 
+import psycopg
+from database import upsert_player
+
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 TOKEN_URL = "https://osu.ppy.sh/oauth/token"
@@ -122,24 +125,32 @@ if __name__ == "__main__":
             raise ValueError("Falta OSU_USER_ID en .env")
 
         token = get_access_token()
+
         profile = get_user_profile(token, user_id)
-        output_path = save_raw_profile(profile)
-        print(f"Respuesta original guardada en: {output_path}")
+        profile_path = save_raw_profile(profile)
+        upsert_player(profile)
+
         statistics = profile.get("statistics")
 
-        print(f"Jugador: {profile['username']}")
-        print(f"País: {profile['country_code']}")
-        print(f"PP: {statistics['pp']}")
-        print(f"Ranking global: {statistics['global_rank']}")
-        print(f"Precisión: {statistics['hit_accuracy']:.2f}%")
+        if not statistics:
+            raise ValueError("El perfil no tiene estadísticas de osu!standard.")
+
+        print(
+            "\nPERFIL — osu!standard\n"
+            f"Jugador: {profile['username']} ({profile['country_code']})\n"
+            f"PP: {statistics['pp']:.2f}\n"
+            f"Ranking global: {statistics['global_rank']}\n"
+            f"Precisión: {statistics['hit_accuracy']:.2f}%\n"
+            "Jugador guardado en PostgreSQL."
+        )
 
         scores = get_user_best_scores(token, user_id)
         scores_path = save_raw_scores(scores, user_id)
 
-        print(f"\nMejores jugadas recibidas: {len(scores)}")
-        print(f"Mejores jugadas guardadas en: {scores_path}")
+        print(f"\nMEJORES JUGADAS — {len(scores)} recibidas")
+
         if not scores:
-            print("El jugador no tiene mejores jugadas disponibles en standard.")
+            print("Sin mejores jugadas disponibles en standard.")
 
         for position, score in enumerate(scores[:5], start=1):
             beatmapset = score.get("beatmapset") or {}
@@ -149,12 +160,20 @@ if __name__ == "__main__":
 
             print(f"{position}. {title} | {pp_text}")
 
+        print(
+            "\nARCHIVOS RAW GUARDADOS\n"
+            f"Perfil: {profile_path}\n"
+            f"Jugadas: {scores_path}\n"
+            "\nProceso completado correctamente."
+        )
 
     except requests.HTTPError as error:
         print(f"La API respondió con un error HTTP: {error.response.status_code}")
     except requests.RequestException:
         print("No se pudo conectar con osu! o se agotó el tiempo de espera.")
+    except psycopg.Error:
+        print("Falló la operación en PostgreSQL. Revisá la conexión y la tabla.")
     except ValueError as error:
         print(error)
     except OSError as error:
-        print(f"No se pudo guardar el archivo: {error}")
+        print(f"Error al acceder a los archivos: {error}")

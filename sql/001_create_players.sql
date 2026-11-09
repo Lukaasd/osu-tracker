@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS players (
+    user_id BIGINT PRIMARY KEY,
+    username TEXT NOT NULL,
+    country_code VARCHAR(2) NOT NULL,
+    mode TEXT NOT NULL DEFAULT 'osu' CHECK (mode = 'osu'),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
