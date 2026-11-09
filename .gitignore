@@ -1,0 +1,5 @@
+.env
+data/
+creds.txt
+.venv/
+__pycache__/
