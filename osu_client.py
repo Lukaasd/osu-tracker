@@ -8,7 +8,7 @@ import json
 from datetime import datetime, timezone
 
 import psycopg
-from database import upsert_player
+from database import get_connection, upsert_player, upsert_daily_stats
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
@@ -127,8 +127,11 @@ if __name__ == "__main__":
         token = get_access_token()
 
         profile = get_user_profile(token, user_id)
+        extracted_at = datetime.now(timezone.utc)        
         profile_path = save_raw_profile(profile)
-        upsert_player(profile)
+        with get_connection() as connection:
+            upsert_player(connection, profile)
+            upsert_daily_stats(connection, profile, extracted_at)
 
         statistics = profile.get("statistics")
 

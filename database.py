@@ -19,7 +19,7 @@ def get_connection():
     )
 
 
-def upsert_player(profile):
+def upsert_player(connection, profile):
     query = """
         INSERT INTO players (user_id, username, country_code, mode)
         VALUES (%s, %s, %s, %s)
@@ -38,6 +38,53 @@ def upsert_player(profile):
         "osu",
     )
 
-    with get_connection() as connection:
-        with connection.cursor() as cursor:
-            cursor.execute(query, values)
+    with connection.cursor() as cursor:
+        cursor.execute(query, values)    
+
+def upsert_daily_stats(connection, profile, extracted_at):
+    statistics = profile.get("statistics")
+
+    if not statistics:
+        raise ValueError("El perfil no tiene estadísticas de osu!standard.")
+
+    query = """
+        INSERT INTO player_daily_stats (
+            user_id,
+            mode,
+            snapshot_date,
+            pp,
+            global_rank,
+            country_rank,
+            accuracy,
+            play_count,
+            play_time_seconds,
+            extracted_at
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (user_id, mode, snapshot_date)
+        DO UPDATE SET
+            pp = EXCLUDED.pp,
+            global_rank = EXCLUDED.global_rank,
+            country_rank = EXCLUDED.country_rank,
+            accuracy = EXCLUDED.accuracy,
+            play_count = EXCLUDED.play_count,
+            play_time_seconds = EXCLUDED.play_time_seconds,
+            extracted_at = EXCLUDED.extracted_at
+        WHERE EXCLUDED.extracted_at > player_daily_stats.extracted_at;
+    """
+
+    values = (
+        profile["id"],
+        "osu",
+        extracted_at.date(),
+        statistics["pp"],
+        statistics.get("global_rank"),
+        statistics.get("country_rank"),
+        statistics["hit_accuracy"],
+        statistics["play_count"],
+        statistics["play_time"],
+        extracted_at,
+    )
+
+    with connection.cursor() as cursor:
+        cursor.execute(query, values)
