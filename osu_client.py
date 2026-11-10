@@ -12,6 +12,8 @@ from database import get_connection, upsert_player, upsert_daily_stats
 
 from load_scores import load_scores
 
+import argparse
+
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 TOKEN_URL = "https://osu.ppy.sh/oauth/token"
@@ -119,12 +121,36 @@ def save_raw_scores(scores, user_id):
     return output_path
 
 
-if __name__ == "__main__":
+def positive_user_id(value):
     try:
-        user_id = os.getenv("OSU_USER_ID")
+        user_id = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError(
+            "El ID debe ser un número entero positivo."
+        ) from None
 
-        if not user_id:
-            raise ValueError("Falta OSU_USER_ID en .env")
+    if user_id <= 0:
+        raise argparse.ArgumentTypeError(
+            "El ID debe ser un número entero positivo."
+        )
+
+    return user_id
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Extrae y carga datos de un jugador de osu!standard."
+    )
+    parser.add_argument(
+        "--user-id",
+        type=positive_user_id,
+        required=True,
+        help="ID del jugador que queremos consultar.",
+    )
+    args = parser.parse_args()
+
+    try:
+        user_id = args.user_id
 
         token = get_access_token()
 
