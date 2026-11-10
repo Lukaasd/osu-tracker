@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 import psycopg
 from database import get_connection, upsert_player, upsert_daily_stats
 
+from load_scores import load_scores
+
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 TOKEN_URL = "https://osu.ppy.sh/oauth/token"
@@ -149,6 +151,9 @@ if __name__ == "__main__":
 
         scores = get_user_best_scores(token, user_id)
         scores_path = save_raw_scores(scores, user_id)
+
+        loaded_scores = load_scores(scores_path)
+        print(f"Puntuaciones procesadas en Postgre: {loaded_scores}")
 
         print(f"\nMEJORES JUGADAS — {len(scores)} recibidas")
 
