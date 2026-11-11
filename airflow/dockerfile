@@ -1,0 +1,9 @@
+FROM apache/airflow:3.4.0
+
+WORKDIR /opt/osu-tracker
+
+COPY requirements.txt ./
+RUN python -m venv /opt/airflow/tracker-venv \
+    && /opt/airflow/tracker-venv/bin/pip install --no-cache-dir -r requirements.txt
+
+COPY database.py osu_client.py load_scores.py run_tracked.py ./

@@ -137,6 +137,29 @@ def positive_user_id(value):
     return user_id
 
 
+def process_player(user_id, access_token):
+    profile = get_user_profile(access_token, user_id)
+    extracted_at = datetime.now(timezone.utc)
+
+    profile_path = save_raw_profile(profile)
+
+    with get_connection() as connection:
+        upsert_player(connection, profile)
+        upsert_daily_stats(connection, profile, extracted_at)
+
+    scores = get_user_best_scores(access_token, user_id)
+    scores_path = save_raw_scores(scores, user_id)
+    loaded_scores = load_scores(scores_path)
+
+    print(
+        f"\nJugador: {profile['username']} | ID: {profile['id']}\n"
+        f"Puntuaciones procesadas: {loaded_scores}\n"
+        f"Perfil raw: {profile_path}\n"
+        f"Jugadas raw: {scores_path}\n"
+        "Proceso completado correctamente."
+    )
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(
         description="Extrae y carga datos de un jugador de osu!standard."
@@ -150,64 +173,24 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     try:
-        user_id = args.user_id
-
         token = get_access_token()
-
-        profile = get_user_profile(token, user_id)
-        extracted_at = datetime.now(timezone.utc)        
-        profile_path = save_raw_profile(profile)
-        with get_connection() as connection:
-            upsert_player(connection, profile)
-            upsert_daily_stats(connection, profile, extracted_at)
-
-        statistics = profile.get("statistics")
-
-        if not statistics:
-            raise ValueError("El perfil no tiene estadísticas de osu!standard.")
-
-        print(
-            "\nPERFIL — osu!standard\n"
-            f"Jugador: {profile['username']} ({profile['country_code']})\n"
-            f"PP: {statistics['pp']:.2f}\n"
-            f"Ranking global: {statistics['global_rank']}\n"
-            f"Precisión: {statistics['hit_accuracy']:.2f}%\n"
-            "Jugador guardado en PostgreSQL."
-        )
-
-        scores = get_user_best_scores(token, user_id)
-        scores_path = save_raw_scores(scores, user_id)
-
-        loaded_scores = load_scores(scores_path)
-        print(f"Puntuaciones procesadas en Postgre: {loaded_scores}")
-
-        print(f"\nMEJORES JUGADAS — {len(scores)} recibidas")
-
-        if not scores:
-            print("Sin mejores jugadas disponibles en standard.")
-
-        for position, score in enumerate(scores[:5], start=1):
-            beatmapset = score.get("beatmapset") or {}
-            title = beatmapset.get("title", "Mapa sin título")
-            pp = score.get("pp")
-            pp_text = f"{pp:.2f} PP" if pp is not None else "PP no disponibles"
-
-            print(f"{position}. {title} | {pp_text}")
-
-        print(
-            "\nARCHIVOS RAW GUARDADOS\n"
-            f"Perfil: {profile_path}\n"
-            f"Jugadas: {scores_path}\n"
-            "\nProceso completado correctamente."
-        )
+        process_player(args.user_id, token)
 
     except requests.HTTPError as error:
-        print(f"La API respondió con un error HTTP: {error.response.status_code}")
+        print(
+            "La API respondió con un error HTTP: "
+            f"{error.response.status_code}"
+        )
+        raise SystemExit(1)
+
     except requests.RequestException:
         print("No se pudo conectar con osu! o se agotó el tiempo de espera.")
+        raise SystemExit(1)
+
     except psycopg.Error:
         print("Falló la operación en PostgreSQL. Revisá la conexión y la tabla.")
-    except ValueError as error:
-        print(error)
-    except OSError as error:
-        print(f"Error al acceder a los archivos: {error}")
+        raise SystemExit(1)
+
+    except (ValueError, KeyError, OSError) as error:
+        print(f"Error de configuración, datos o archivos: {error}")
+        raise SystemExit(1)

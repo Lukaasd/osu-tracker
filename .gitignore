@@ -1,5 +1,6 @@
 .env
 data/
 creds.txt
+airflow/logs/
 .venv/
 __pycache__/

@@ -9,11 +9,33 @@ services:
       - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    networks:
+      - default
+      - tracker_shared
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 5s
       retries: 10
-
+  tracker:
+    build:
+      context: .
+      dockerfile: dockerfile
+    command: ["sh", "-c", "umask 0002; exec python run_tracked.py"]
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
 volumes:
   postgres_data:
+
+networks:
+  tracker_shared:
+    external: true
+    name: osu_tracker_shared

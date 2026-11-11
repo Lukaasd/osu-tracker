@@ -293,3 +293,17 @@ def replace_daily_top(connection, scores, user_id, extracted_at):
         )
 
     return True
+
+def get_tracked_players():
+    query = """
+        SELECT user_id, username
+        FROM players
+        WHERE is_tracked = TRUE
+          AND mode = 'osu'
+        ORDER BY user_id;
+    """
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query)
+            return cursor.fetchall()

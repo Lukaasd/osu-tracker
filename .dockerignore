@@ -1,0 +1,9 @@
+.env
+.env.*
+creds.txt
+**/.env
+airflow/logs/
+.venv/
+.git/
+data/
+**/__pycache__/
