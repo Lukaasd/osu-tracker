@@ -23,13 +23,14 @@ def get_connection():
 
 def upsert_player(connection, profile):
     query = """
-        INSERT INTO players (user_id, username, country_code, mode)
-        VALUES (%s, %s, %s, %s)
+        INSERT INTO players (user_id, username, country_code, mode, avatar_url)
+        VALUES (%s, %s, %s, %s, %s)
         ON CONFLICT (user_id)
         DO UPDATE SET
             username = EXCLUDED.username,
             country_code = EXCLUDED.country_code,
             mode = EXCLUDED.mode,
+            avatar_url = COALESCE(EXCLUDED.avatar_url, players.avatar_url),
             updated_at = CURRENT_TIMESTAMP;
     """
 
@@ -38,6 +39,7 @@ def upsert_player(connection, profile):
         profile["username"],
         profile["country_code"],
         "osu",
+        profile.get("avatar_url"),
     )
 
     with connection.cursor() as cursor:
