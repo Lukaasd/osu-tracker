@@ -61,7 +61,7 @@ Docker Compose administra PostgreSQL del tracker y los servicios de Airflow. Air
 
 - Python 3.12 o posterior. La interfaz se verificó en el entorno de desarrollo con Python 3.14.
 - Docker Desktop con contenedores Linux y Docker Compose.
-- Git.
+- Git, opcional para clonar el repositorio y obtener actualizaciones.
 - Una cuenta de osu! y una aplicación OAuth.
 - Acceso a Internet para consultar osu!, descargar imágenes de Docker e instalar dependencias.
 
