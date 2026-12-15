@@ -52,7 +52,7 @@ Docker Compose administra PostgreSQL del tracker y los servicios de Airflow. Air
 |---|---|
 | Extracción y carga | Python, Requests y Psycopg |
 | Base de datos | PostgreSQL 17 |
-| Orquestación | Apache Airflow 3.4.0 con LocalExecutor |
+| Orquestación | Apache Airflow 3.4.0 |
 | Interfaz | Streamlit y Altair |
 | Entorno de servicios | Docker Compose |
 | Control de versiones | Git |
