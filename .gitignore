@@ -4,3 +4,11 @@ creds.txt
 airflow/logs/
 .venv/
 __pycache__/
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+analyze_beatmap.py
+*-nouse.*
+airflow/.env.example
